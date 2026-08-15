@@ -208,6 +208,16 @@ All fields are optional. `ablesci_driver` selects the ableSci transport:
 Environment variables (`PAPER_FETCH_*`) override JSON values.
 Fill credentials yourself; never commit personal config into the repository.
 
+## Release acceptance (发布验收)
+
+When verifying a public release of this repo (before publishing/merging): test in
+an **isolated Hermes profile** following **only the public README** (English +
+Chinese versions) — never private config, memory shortcuts, or unpublished docs.
+The acceptance walk-through must guide the user through: institution proxy
+(EasyConnect/aTrust), ableSci, Sci-Hub via Clash, and the `paper-fetch doctor`
+health check. Anything not documented in the public README is out of scope for
+acceptance.
+
 ## References
 
 - `references/institution-access.md` — aTrust proxy probe and TLS troubleshooting
