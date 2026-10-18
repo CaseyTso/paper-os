@@ -222,7 +222,9 @@ class AbleSciSource:
             r = session.get(
                 f"{self._base_url}{_CREATE_URL}", timeout=self._timeout
             )
-            m = re.search(r'name="_csrf"\s+value="([^"]+)"', r.text)
+            m = re.search(r'name="_csrf"\s+value="([^"]+)"', r.text) or re.search(
+                r'name="csrf-token"\s+content="([^"]+)"', r.text
+            )
             return m.group(1) if m else None
         except requests.RequestException:
             return None
@@ -389,9 +391,13 @@ class AbleSciSource:
                 return None
             raw = m.group(1).encode().decode("unicode_escape")
             config = json.loads(raw)
+            m_csrf = re.search(r'name="csrf-token"\s+content="([^"]+)"', r.text) or re.search(
+                r'name="_csrf"\s+value="([^"]+)"', r.text
+            )
+            csrf_token = m_csrf.group(1) if m_csrf else config.get("csrfToken", "")
             # Normalise keys
             return {
-                "_csrf": config.get("csrfToken", ""),
+                "_csrf": csrf_token,
                 "hashid": config.get("hashid", hashid),
                 "expectedSize": config.get("expectedSize", 0),
             }
