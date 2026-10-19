@@ -56,6 +56,7 @@ class Config:
     zotero_library_type: str = "user"
     zotero_inbox_collection_key: str | None = None
     zotero_api_key: str | None = None
+    zotero_enabled: bool = False
     ablesci_url: str | None = None
     ablesci_driver: str | None = None  # auto | http | browser | opencli
     request_timeout: float = 30.0

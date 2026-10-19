@@ -35,7 +35,8 @@ def _build_pipeline(args: argparse.Namespace) -> Pipeline:
     ]
 
     zotero = None
-    if not args.no_zotero:
+    use_zotero = (getattr(args, "zotero", False) or config.zotero_enabled) and not getattr(args, "no_zotero", False)
+    if use_zotero:
         try:
             zotero = ZoteroClient(session, config)
         except ZoteroConfigError:
@@ -71,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     fetch = sub.add_parser("fetch", help="Download a paper")
     fetch.add_argument("identifier", help="DOI, PMID, PMCID, title, citation, or Zotero key")
     fetch.add_argument("--output", help="Override output directory")
+    fetch.add_argument("--zotero", action="store_true", help="Sync item and attachment to Zotero (default: disabled)")
     fetch.add_argument("--no-zotero", action="store_true", help="Skip Zotero attachment")
     fetch.add_argument("--force", action="store_true", help="Re-acquire even if cached")
     fetch.add_argument("--json", action="store_true", dest="json_output", help="Output structured JSON")
@@ -89,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             print(format_human(report))
         return 5 if report["overall"] == OVERALL_ERROR else 0
 
+    use_zotero = getattr(args, "zotero", False)
     try:
         pipeline = _build_pipeline(args)
     except Exception as exc:
@@ -102,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     result = pipeline.fetch(
         args.identifier,
         force=args.force,
-        no_zotero=args.no_zotero,
+        no_zotero=args.no_zotero or not (use_zotero or pipeline._config.zotero_enabled),
     )
 
     if args.json_output:
