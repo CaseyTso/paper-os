@@ -21,7 +21,7 @@
    - 自动切分独立子图，渲染 $\ge 300$ dpi 无损 PNG 嵌入笔记，杜绝整张大图粗暴堆砌。
 4. **笔记属性规范**：
    - `Figure解读_<citation_key>.md` 强制包含属性 `title`（原论文完整英文标题）；
-   - 包含规范的 `## Overview`（4–6 条加粗维度 bullet 紧凑叙述）。
+   - 包含规范的 `## Overview`（4–6 条精简加粗维度 bullet + `flowchart TD` Mermaid 逻辑脉络图）。
 
 ---
 

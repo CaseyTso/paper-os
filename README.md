@@ -23,7 +23,7 @@ Autonomous literature acquisition and Obsidian-native knowledge system orchestra
    - Renders each panel as a lossless $\ge 300$ dpi PNG embedded into notes.
 4. **Strict Note Properties**:
    - Every `Figure解读_<citation_key>.md` enforces a mandatory `title` property containing the full original article title.
-   - Requires a concise `## Overview` with 4–6 structured bullet points.
+   - Requires a concise `## Overview` with 4–6 structured bullet points plus a vertical `flowchart TD` Mermaid logic diagram.
 
 ---
 

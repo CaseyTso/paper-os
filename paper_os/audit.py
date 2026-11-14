@@ -3,7 +3,7 @@
 Enforces zero-shortcut quality gates:
 1. Note presence and minimum size floor (>= 15 KB).
 2. Frontmatter integrity (mandatory non-empty 'title', citation_key, paper_id).
-3. Overview structure (4-6 dimension bullet points + core signaling axis).
+3. Overview structure (4-6 concise dimension bullet points + vertical Mermaid logic diagram).
 4. Main figure completeness: 100% coverage of figures in minerUmd/PDF without skipping.
 5. High-resolution figure asset existence (>=300 dpi lossless PNG embeds in figures/).
 6. Four-dimensional analysis presence (是什么 / 为什么 / 怎么做 [含模型/数据源] / 发现).
@@ -98,14 +98,33 @@ def audit_single_paper(paper_dir: Path | str) -> dict[str, Any]:
         report["errors"].append("Missing '## Overview' section at the beginning of Figure note.")
         report["passed"] = False
     else:
-        # Check bullet points in overview
-        ov_match = re.search(r"^##\s+Overview\s*\n(.*?)(?=\n##\s+Figure|\Z)", fig_text, re.DOTALL | re.M)
+        # Check bullet points and Mermaid logic flowchart in overview
+        ov_match = re.search(r"^##\s+Overview\s*\n(.*?)(?=\n##\s+|\Z)", fig_text, re.DOTALL | re.M)
         if ov_match:
             ov_text = ov_match.group(1)
-            bullets = re.findall(r"^-\s+\*\*[^*]+?\*\*[:：]", ov_text, re.M)
+            bullets = re.findall(r"^-\s+\*\*[^*]+?\*\*[:：](.*)$", ov_text, re.M)
             report["metrics"]["overview_bullets"] = len(bullets)
             if len(bullets) < 4:
                 report["warnings"].append(f"Overview contains only {len(bullets)} structured bullet points (expected 4-6).")
+
+            max_bullet_chars = max((len(b.strip()) for b in bullets), default=0)
+            report["metrics"]["overview_max_bullet_chars"] = max_bullet_chars
+            if max_bullet_chars > 140:
+                report["warnings"].append(
+                    f"Overview bullet too verbose (max {max_bullet_chars} chars; keep <= 70-140 chars per bullet)."
+                )
+            if re.search(r"^\s+\d+\.\s+", ov_text, re.M):
+                report["warnings"].append("Overview contains nested numbered sub-lists; keep bullets single-line and concise.")
+
+            mermaid_match = re.search(r"```mermaid\s*\n(.*?)\n```", ov_text, re.DOTALL)
+            has_mermaid = bool(mermaid_match)
+            report["metrics"]["overview_has_mermaid"] = has_mermaid
+            if not has_mermaid:
+                report["warnings"].append("Overview missing Mermaid logic diagram (```mermaid flowchart TD```).")
+            elif re.search(r"^\s*(?:flowchart|graph)\s+LR\b", mermaid_match.group(1), re.M):
+                report["warnings"].append(
+                    "Overview Mermaid diagram uses horizontal LR layout; prefer vertical 'flowchart TD' for Obsidian."
+                )
 
     # 5. Check Main Figure Completeness
     interpreted_figs = set()

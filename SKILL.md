@@ -1,7 +1,7 @@
 ---
 name: paper-os
 description: Use when downloading literature or importing PDFs into Obsidian.
-version: 1.2.0
+version: 1.3.0
 author: CaseyTso
 license: MIT
 platforms: [linux, macos]
@@ -112,11 +112,13 @@ paper_id: 91663a1f-6ea6-40e0-a851-5688813ced77
 ---
 ```
 
-### 4.2 篇首引用与 Overview
-- 紧随 Frontmatter 之后必须包含简洁引用：`> **FirstAuthor et al., Year, Journal** | DOI: [10.xxxx/xxxx](https://...)`
-- 必须包含 `## Overview`：**4–6 条** `- **维度名**：` bullet（研究背景、核心假说、主要方法、关键机制、临床意义），禁止大段叙述；末尾附一句话 `**核心信号轴**`。
+### 4.3 篇首引用与 Overview（精简要点 + Mermaid 逻辑图）
+- 紧随 Frontmatter 之后必须包含简洁引用：`> **FirstAuthor et al., Year, Journal** | DOI: [10.xxxx/xxxx](https://doi.org/10.xxxx/xxxx)`
+- 必须包含 `## Overview`，由**精简要点**与**逻辑脉络图**两部分组成：
+  1. **精简 Bullet Points（4–6 条）**：`- **维度名**：` 单行精华（每条 **1 句话、≤ 70 字**），覆盖科学问题、模型/方法、关键发现、核心机制、转化意义；**严禁**写成长段落或嵌套 `1. 2. 3.` 子列表。
+  2. **Mermaid 逻辑脉络图（`flowchart TD`）**：紧随要点之后，用一张纵向 `flowchart TD` 串联「问题提出 → 发现/筛选 → 机制/模型验证 → 干预/临床意义」（标注对应 `Fig.` 范围与因果/调控关系）。节点文字一律用双引号包裹（`A["..."]`），换行用 `<br/>`，禁止用 `LR` 横向布局。
 
-### 4.3 独立 Sub-panel 300dpi 切图
+### 4.4 独立 Sub-panel 300dpi 切图
 - **唯一图源**：从主 PDF 通过 `paper-os detect-subpanels <PDF> --page <P> --output-dir <PaperDir>/figures --dpi 300` 切出 $\ge 300$ dpi 无损 PNG；
 - **子图粒度**：**每个字母子图（Panel a, Panel b, Panel c...）必须单独切出独立的 PNG 文件嵌入对应面板**，禁止整张大图粗暴堆砌；
 - **排版与四维分析**：
@@ -187,6 +189,6 @@ paper_id: 91663a1f-6ea6-40e0-a851-5688813ced77
 - [ ] 默认不入 Zotero 库，以 Obsidian `<vault>/05 Literature/<citation_key>/<citation_key>.pdf` 为统一归档载体
 - [ ] $N \ge 2$ 时自动派发 `delegate_task` 并行执行，子 Agent 互不抢占写锁
 - [ ] `Figure解读_*.md` Frontmatter 必定包含 `title` 属性（原论文标题）
-- [ ] 文首包含规范的 `## Overview`（4–6 条加粗维度 bullet）
+- [ ] 文首包含规范的 `## Overview`（4–6 条精简单行 bullet + `flowchart TD` Mermaid 逻辑脉络图）
 - [ ] 图像严格为 300dpi Sub-panel 单独切分，禁止整图糊弄
 - [ ] 批次完成后向用户呈报结构化成功/失败汇总表格

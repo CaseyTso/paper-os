@@ -68,7 +68,7 @@ delegate_task(tasks=[
             "1. Read the article title and set frontmatter `title: \"Proteasome-guided haem signalling directs CD8+ T cell exhaustion\"`.\n"
             "2. Read minerUmd and interpret 100% of all main figures (Figure 1 through Figure M). Do NOT skip any figure.\n"
             "3. Run `python3 -m paper_os.cli detect-subpanels <PDF> --page <P> --output-dir <PaperDir>/figures --dpi 300` to extract sub-panels.\n"
-            "4. Write ## Overview with 4-6 bullet points (**维度名**：).\n"
+            "4. Write ## Overview with 4-6 concise single-line bullet points (- **维度名**：..., <= 70 chars each, NO nested lists or long paragraphs) followed by a vertical Mermaid diagram (`flowchart TD`, quoted node labels with <br/>, subgraph per research stage/Figure range, color:#1E293B on light fills) illustrating the paper's logic and key causal/method flow.\n"
             "5. For each Figure, write narrative anchor and four dimensions (是什么/为什么/怎么做/发现) for every sub-panel.\n"
             "6. Embed individual sub-panel PNGs under each panel header.\n"
             "7. Ensure note size >= 15 KB.\n"
