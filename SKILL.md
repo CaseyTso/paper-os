@@ -74,15 +74,17 @@ Obsidian 文献库共用全局单一互斥写锁（`<vault>/.paper-notes/write.l
    ▼
 [Phase 2: 密集精读与切图期 (子 Agent 并发 via delegate_task 🚨 禁止主 Agent 代写)]
    │
+   ├── 2.1 🚨 撰写前 Gateway 门禁：判定文章类型（论著 Article vs 综述 Review）并锁定模板
+   │
    ├── Worker 1 (文献 A) ───┐
    ├── Worker 2 (文献 B) ───┼── 并发运行 PyMuPDF Sub-panel 高清切图 (300dpi PNG)
-   └── Worker 3 (文献 C) ───┘   并发撰写 `Figure解读_*.md` (长文推理，各耗时 1-3 min)
+   └── Worker 3 (文献 C) ───┘   并发撰写 `Figure解读_*.md` (按 Gateway 锁定的模板执行)
                                 【零锁冲突：仅写入各篇专属目录，绝不调用全局写锁 CLI】
    │
    ▼
 [Phase 3: 自动化质量审计与收尾期 (主 Agent 串行)]
    │
-   ├── 3.1 强制运行 `paper-os audit <vault>` 机器门禁校验 (100% 主图覆盖、体量 >=15KB、title属性、PNG实体)
+   ├── 3.1 强制运行 `paper-os audit <vault>` 机器门禁校验 (100% 主图覆盖、体量 >=15KB、title属性、PNG实体、Vault根目录零残留)
    │       【若 audit 非零退出，严禁结案，必须针对性打回重做】
    │
    └── 3.2 统一持锁执行一次 `paper-notes index rebuild` 重建全局库索引
@@ -100,10 +102,11 @@ Obsidian 文献库共用全局单一互斥写锁（`<vault>/.paper-notes/write.l
 - **图片实体真实性 (Asset Integrity)**：每个 Panel 对应的 `![[<sha256>.png]]` 必须真实存在于 `<paper_dir>/figures/` 且字节数非零。
 
 ### 4.2 笔记属性 (Frontmatter) 强制要求
-笔记头部 YAML 必须包含 **`title`** 属性，内容为原论文完整英文标题：
+笔记头部 YAML 必须包含 **`title`** 属性，内容为原论文完整英文标题。对于综述类文献，强制增加 `type: review`：
 ```yaml
 ---
 title: "Proteasome-guided haem signalling directs CD8+ T cell exhaustion"
+type: article # 若为综述则写 type: review
 date: 2026-10-18
 source:
   - "[[minerUmd_xuProteasomeguidedHaemSignalling2026]]"
@@ -112,7 +115,18 @@ paper_id: 91663a1f-6ea6-40e0-a851-5688813ced77
 ---
 ```
 
-### 4.3 篇首引用与 Overview（精简要点 + Mermaid 逻辑图）
+### 4.3 撰写前 Gateway 门禁与双模板路由 (Gateway Checkpoint)
+在进入正式 Figure 解读前，必须完成文献类型检测并路由至对应模板：
+1. **识别规则**：
+   - 查看标题、期刊专栏（Review / Perspective / Trends vs Article / Research / Letter）及摘要结构；
+   - 实验驱动型原著 $	o$ **【论著模板】**；
+   - 体系总结/概念评述 $	o$ **【综述模板】**。
+
+2. **双模板对比矩阵**：
+   - **论著模板**：Overview 5维度（科学问题/模型与方法/关键发现/核心机制/转化意义）；Mermaid 单链因果；实验四维（是什么/为什么/怎么做/发现）；无文末锚点表。
+   - **综述模板**：Overview 5维度（领域背景与核心议题/范式演进与建模本体/任务推进逻辑/领域争议与关键警示/转化版图与落地瓶颈）；Mermaid 层次拓扑；综述四维（概念范畴/核心通路与机制流/领域共识vs新见解/转化锚点与争议）；文末强制附带「核心论著锚点与理论溯源」矩阵表。
+
+### 4.4 篇首引用与 Overview（精简要点 + Mermaid 逻辑图）
 - 紧随 Frontmatter 之后必须包含简洁引用：`> **FirstAuthor et al., Year, Journal** | DOI: [10.xxxx/xxxx](https://doi.org/10.xxxx/xxxx)`
 - 必须包含 `## Overview`，由**精简要点**与**逻辑脉络图**两部分组成：
   1. **精简 Bullet Points（4–6 条）**：`- **维度名**：` 单行精华（每条 **1 句话、≤ 70 字**），覆盖科学问题、模型/方法、关键发现、核心机制、转化意义；**严禁**写成长段落或嵌套 `1. 2. 3.` 子列表。
@@ -192,3 +206,17 @@ paper_id: 91663a1f-6ea6-40e0-a851-5688813ced77
 - [ ] 文首包含规范的 `## Overview`（4–6 条精简单行 bullet + `flowchart TD` Mermaid 逻辑脉络图）
 - [ ] 图像严格为 300dpi Sub-panel 单独切分，禁止整图糊弄
 - [ ] 批次完成后向用户呈报结构化成功/失败汇总表格
+
+---
+
+## 8. 实测故障速查（证据驱动，勿凭猜测归因）
+
+1. **`MinerU result zip is corrupt`**：先查 Clash sidecar 日志 `~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/logs/sidecar/`。实测真因是订阅规则 `DOMAIN-KEYWORD,openx,REJECT`（OpenX 广告拦截）误伤结果包域名 `cdn-mineru.openxlab.org.cn`，请求被 REJECT 后写下的空/HTML 响应被当成 zip。**不要归因为"代理截断"**——20 MB 文件经 Clash 与直连的 md5 完全一致。绕过：`env -u http_proxy -u https_proxy -u all_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY paper-notes mineru convert ...`；根治：改 **Clash Verge 的 profile 脚本**（`profiles/<当前订阅 uid 对应的 script>.js`，在 `captiveRules` 数组头部加 `"DOMAIN-SUFFIX,openxlab.org.cn,DIRECT"` 与 `"DOMAIN-KEYWORD,mineru,DIRECT"`），然后重启 Clash Verge。**注意：本版本的 `Merge.yaml` 不支持 `prepend-rules`**——写进去会被原样塞进运行时配置的顶层而不会合并进 `rules:`，只有 `Script.js` 的 `config.rules.unshift()` 真正生效。验证：`grep -n '^rules:' -A3 clash-verge.yaml` 看新规则是否在最前，并查 sidecar 日志该域名是否已从 REJECT 变 DIRECT。
+2. **`paper-fetch` 四源全败的正确读法**：
+   - `open_access: not_found` = PMC 的 reCAPTCHA/Proof-of-Work 反爬（直连与走代理同样只回 ~1.8 KB HTML）+ Europe PMC Cloudflare，**不是** Unpaywall 没数据；
+   - `institution: proxy_unavailable` = `institution_socks5` 指向的端口根本没有监听（`lsof -nP -iTCP:<port> -sTCP:LISTEN` 为空），属陈旧配置；
+   - `scihub: 404` = 当年新文章未被镜像（会依次试 .jp/.st/.ru）；
+   - `ablesci: IncompleteRead` = ableSci CDN 提前断流（该域名走 DIRECT，与代理无关），重试或改走浏览器会话下载。
+3. **金色 OA 拿不到 PDF 时的兜底**：真实 Chrome 打开 `https://onlinelibrary.wiley.com/doi/pdfdirect/<DOI>?download=true` 或 `https://europepmc.org/api/getPdf?pmcid=<PMCID>`，文件落到 `~/Downloads/`；`pymupdf` 核对首页标题/DOI 后再 `item create --pdf`。
+4. **`item create` 的 `confirm_candidates`**：同姓同年模糊重名提示，把返回的 `confirmation_token` 用 `--confirm-token` 传回同一条命令即可。
+5. **整图是单张栅格、无 panel 字母文本层**（Wiley 常见）：`detect-subpanels` 失效；改用 `page.get_images` + `extract_image` 取内嵌原图，按空白槽位手工切 panel，逐 panel 交 `vision_analyze` 复核（大 montage 易超时，单 crop 更稳）。

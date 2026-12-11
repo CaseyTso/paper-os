@@ -72,7 +72,8 @@ delegate_task(tasks=[
             "5. For each Figure, write narrative anchor and four dimensions (是什么/为什么/怎么做/发现) for every sub-panel.\n"
             "6. Embed individual sub-panel PNGs under each panel header.\n"
             "7. Ensure note size >= 15 KB.\n"
-            "8. Save final file to `<PaperDir>/Figure解读_<CitationKey>.md`."
+            "8. Save final file to `<PaperDir>/Figure解读_<CitationKey>.md` via pure Python or quoted heredoc (<< 'EOF').\n"
+            "9. 🚨 SHELL ESCAPING INVARIANT: When writing Mermaid diagrams (`flowchart TD`), NEVER concatenate raw strings in bash command line (`python -c \"...\"`); bash interprets `-->` as redirection and `|...|` as pipe, dumping 0-byte trash files into the vault root! Always use sys.stdin.read() with quoted EOF or file write APIs."
         ),
         "output_schema": {
             "type": "object",

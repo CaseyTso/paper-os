@@ -163,6 +163,12 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 for warn in p["warnings"]:
                     print(f"   ⚠️ Warning: {warn}")
 
+        if res.get("root_residual_files"):
+            print("\n❌ Vault root hygiene FAILED: Found " + str(len(res["root_residual_files"])) + " 0-byte residual file(s) in root:")
+            for fname in res["root_residual_files"][:10]:
+                print("   - " + fname)
+            if len(res["root_residual_files"]) > 10:
+                print("   ... and " + str(len(res["root_residual_files"]) - 10) + " more")
         return 0 if res["passed"] else 1
     except Exception as exc:
         if args.json:

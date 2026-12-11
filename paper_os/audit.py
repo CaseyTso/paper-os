@@ -210,11 +210,19 @@ def audit_vault_literature(vault_root: Path | str, keys: list[str] | None = None
     vault_root = Path(vault_root).resolve()
     lit_root = vault_root / "05 Literature"
 
+    # Vault root hygiene check: detect accidental shell redirection empty residual files
+    root_residual_files = [
+        f.name for f in vault_root.iterdir()
+        if f.is_file() and not f.name.startswith(".") and f.stat().st_size == 0
+    ]
+    root_hygiene_passed = len(root_residual_files) == 0
+
     if not lit_root.is_dir():
         return {
             "passed": False,
             "error": f"Literature root does not exist: {lit_root}",
             "papers": [],
+            "root_residual_files": root_residual_files,
         }
 
     if keys:
@@ -231,10 +239,14 @@ def audit_vault_literature(vault_root: Path | str, keys: list[str] | None = None
             all_passed = False
         results.append(res)
 
+    if not root_hygiene_passed:
+        all_passed = False
+
     return {
         "passed": all_passed,
         "total_audited": len(results),
         "passed_count": sum(1 for r in results if r["passed"]),
         "failed_count": sum(1 for r in results if not r["passed"]),
+        "root_residual_files": root_residual_files,
         "papers": results,
     }

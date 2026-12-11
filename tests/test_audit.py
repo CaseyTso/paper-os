@@ -201,5 +201,25 @@ flowchart LR
         self.assertTrue(any("horizontal LR" in w for w in res["warnings"]))
 
 
+    def test_audit_vault_literature_fails_on_zero_byte_root_residual(self):
+        vault_dir = self.tmp
+        lit_dir = vault_dir / "05 Literature"
+        lit_dir.mkdir(parents=True, exist_ok=True)
+        pdir = lit_dir / "testPaper2026"
+        pdir.mkdir(exist_ok=True)
+        (pdir / "testPaper2026.md").write_text("# Note", encoding="utf-8")
+        content = (
+            '---\ntitle: "Title"\ncitation_key: "testPaper2026"\n---\n'
+            '## Overview\n- **维度一**：简介\n- **维度二**：模型\n- **维度三**：机制\n- **维度四**：转化\n\n'
+            '```mermaid\nflowchart TD\nA --> B\n```\n' + ("x" * 15000)
+        )
+        (pdir / "Figure解读_testPaper2026.md").write_text(content, encoding="utf-8")
+        (vault_dir / "常规对乙酰氨基酚无效").write_text("", encoding="utf-8")
+
+        res = audit_vault_literature(vault_dir)
+        self.assertFalse(res["passed"])
+        self.assertIn("常规对乙酰氨基酚无效", res.get("root_residual_files", []))
+
+
 if __name__ == "__main__":
     unittest.main()
