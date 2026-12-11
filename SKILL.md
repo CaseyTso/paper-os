@@ -170,6 +170,21 @@ paper_id: 91663a1f-6ea6-40e0-a851-5688813ced77
 
 ## 6. 核心命令与工具速查
 
+- **统一维护仓库（monorepo）**：`paper-os` 仓库为唯一开发与提交入口；`paper-notes` 和 `paper-fetch` 引擎已以完整 Git 历史并入 `engines/paper-notes/` 与 `engines/paper-fetch/`，不再维护旧独立仓库。
+- **重装/更新三个 CLI**：
+  ```bash
+  uv tool install --reinstall --force --editable "$HOME/Downloads/Hermes Agent/paper-os"
+  paper-os doctor
+  ```
+  `paper-os`、`paper-notes`、`paper-fetch` 三个命令均由该单一包提供，旧有命令行调用方式不变。
+- **合并后的测试门禁**：按组件独立运行，不要把根目录一次 `pytest` 当验收依据（引擎保留各自的导入根与本地 fixture）：
+  ```bash
+  cd "$HOME/Downloads/Hermes Agent/paper-os"
+  python3 -m pytest -q tests
+  PYTHONPATH=engines/paper-notes python3 -m pytest -q engines/paper-notes/tests
+  uv run --project engines/paper-fetch pytest
+  ```
+  `engines/paper-notes/tests/fixtures/` 中的回归元数据与 PDF fixture 不入 Git；若缺失，从 `~/.hermes/backups/paper-merge-20261211-195842/paper-suite-full.tgz` 还原，不要放宽测试或删除失败用例。
 - **环境诊断**：
   ```bash
   paper-os doctor
