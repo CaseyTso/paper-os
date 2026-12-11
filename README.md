@@ -27,7 +27,40 @@ Autonomous literature acquisition and Obsidian-native knowledge system orchestra
 
 ---
 
+## Development and verification
+
+Editable installation from the repository root provides all three CLIs:
+
+```bash
+uv tool install --reinstall --force --editable .
+paper-os doctor
+```
+
+Run the component suites with their established environments:
+
+```bash
+python3 -m pytest -q tests
+PYTHONPATH=engines/paper-notes python3 -m pytest -q engines/paper-notes/tests
+uv run --project engines/paper-fetch pytest
+```
+
+Verified after the merge: 10 + 1354 + 186 tests passed (live tests excluded).
+The root `testpaths` setting is for editor/test discovery; do not replace these
+component-specific commands with an unqualified root test run.
+
+`engines/paper-notes/tests/fixtures/` stays local because it contains regression
+metadata and PDF fixtures excluded by the engine `.gitignore`. If it is missing,
+restore it from `~/.hermes/backups/paper-merge-20261211-195842/paper-suite-full.tgz`.
+
 ## Directory Structure
+
+> **Monorepo (2026-12-11)**: `paper-notes` and `paper-fetch` were absorbed into this
+> repository under `engines/` via `git subtree` (full history preserved). All three
+> CLIs (`paper-os`, `paper-notes`, `paper-fetch`) are provided by this single package
+> (`uv tool install --editable .`). The former standalone repos
+> (`CaseyTso/paper-notes`, `CaseyTso/paper-fetch`) are archived history only — develop
+> and commit here. Note: `engines/paper-fetch` retains its AGPL-3.0 license
+> (see `engines/paper-fetch/LICENSE`); the combined distribution is MIT AND AGPL-3.0-only.
 
 ```text
 paper-os/
@@ -37,6 +70,9 @@ paper-os/
 ├── paper_os/
 │   ├── cli.py                        # CLI entry points (doctor, detect-subpanels)
 │   └── subpanels.py                  # PyMuPDF sub-panel detection & renderer
+├── engines/
+│   ├── paper-notes/                  # Obsidian-native literature engine (paper_notes pkg)
+│   └── paper-fetch/                  # PDF acquisition engine (src/paper_fetch pkg)
 ├── docs/
 │   └── adr/
 │       └── 0001-two-phase-parallel-pipeline.md

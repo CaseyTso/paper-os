@@ -24,6 +24,8 @@ venv/
 images/
 *.json
 
+# Test fixtures (regression metadata and PDF fixtures) stay local; not committed
+
 # Local process logs — never commit
 PROGRESS.md
 BLOCKED.md

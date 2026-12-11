@@ -4,23 +4,36 @@ build-backend = "hatchling.build"
 
 [project]
 name = "paper-os"
-version = "0.1.0"
-description = "Autonomous literature acquisition and Obsidian-native knowledge system orchestrator"
+version = "0.2.0"
+description = "Autonomous literature acquisition and Obsidian-native knowledge system (monorepo: orchestrator + paper-notes + paper-fetch engines)"
 readme = "README.md"
-license = "MIT"
+license = "MIT AND AGPL-3.0-only"
 authors = [
     { name = "CaseyTso", email = "zuolin01@sjtu.edu.cn" }
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "pymupdf>=1.24.0",
-    "requests>=2.31.0",
-    "pydantic>=2.0.0",
+    "pymupdf>=1.24,<2",
+    "requests[socks]>=2.32,<3",
+    "pydantic>=2.8,<3",
     "pyyaml>=6.0",
+    "ruamel.yaml>=0.18,<0.19",
+    "pypdf>=5",
+    "browser-cookie3>=0.19",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
 
 [project.scripts]
 paper-os = "paper_os.cli:main"
+paper-notes = "paper_notes.cli:main"
+paper-fetch = "paper_fetch.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["paper_os"]
+packages = ["paper_os", "engines/paper-notes/paper_notes", "engines/paper-fetch/src/paper_fetch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "engines/paper-notes/tests", "engines/paper-fetch/tests"]
+markers = ["live: requires credentials, network, or browser interaction"]
+addopts = "-m \"not live\" --import-mode=importlib"
