@@ -159,10 +159,22 @@ class EasyScholarAdapter:
         if not isinstance(data, dict):
             raise EasyScholarError("easyscholar returned a malformed payload")
         official = data.get("officialRank")
+        if official is None:
+            # No journal matched: the migrated endpoint answers HTTP 200 /
+            # ``code == 200`` with ``officialRank: null`` for an unknown
+            # ``publicationName``. That is a legitimate "not in the
+            # dataset" answer, not a protocol failure.
+            return normalize({}, journal)
         if not isinstance(official, dict):
-            raise EasyScholarError("easyscholar returned no matching journal")
+            raise EasyScholarError("easyscholar returned a malformed payload")
         all_rank = official.get("all")
         select_rank = official.get("select")
+        # An unmatched journal also comes back as ``{"all": null,
+        # "select": null}`` (or two empty objects). Normalize it to an
+        # empty result so callers can render "no journal metrics" instead
+        # of a hard error that reads like a broken CLI.
+        if all_rank is None and select_rank is None:
+            return normalize({}, journal)
         if not isinstance(all_rank, dict) or not isinstance(select_rank, dict):
             raise EasyScholarError("easyscholar returned a malformed payload")
         # The migrated API splits the official dataset across two buckets:
@@ -173,7 +185,7 @@ class EasyScholarAdapter:
         merged = dict(select_rank)
         merged.update(all_rank)
         if not merged:
-            raise EasyScholarError("easyscholar returned no matching journal")
+            return normalize({}, journal)
         return normalize(merged, journal)
 
 

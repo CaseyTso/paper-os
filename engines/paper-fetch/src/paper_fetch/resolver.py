@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import re
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
@@ -407,14 +408,26 @@ def _shorten_title(title: str) -> str:
     return title
 
 
+def _plain_text(value: object) -> str | None:
+    """Decode HTML entities Crossref leaves in metadata strings.
+
+    Crossref returns container titles such as
+    ``Experimental Hematology &amp; Oncology``; storing the entity verbatim
+    breaks downstream journal-name matching (EasyScholar metrics lookups).
+    """
+    if not isinstance(value, str):
+        return None
+    return html.unescape(value).strip() or None
+
+
 def _flatten_crossref(item: dict) -> dict:
     msg = item.get("message", item)
     title_list = msg.get("title", [])
-    title = title_list[0] if title_list else None
+    title = _plain_text(title_list[0]) if title_list else None
     authors = []
     for a in msg.get("author", []):
-        fam = a.get("family", "")
-        giv = a.get("given", "")
+        fam = _plain_text(a.get("family", "")) or ""
+        giv = _plain_text(a.get("given", "")) or ""
         authors.append(f"{fam} {giv}".strip() or fam)
     published = msg.get("published-print") or msg.get("published-online") or {}
     date_parts = published.get("date-parts", [[None]])
@@ -424,7 +437,7 @@ def _flatten_crossref(item: dict) -> dict:
         "doi": msg.get("DOI"),
         "title": title,
         "authors": authors,
-        "journal": container[0] if container else None,
+        "journal": _plain_text(container[0]) if container else None,
         "year": year,
     }
 

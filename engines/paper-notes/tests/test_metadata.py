@@ -94,6 +94,23 @@ class CrossrefAdapterTest(unittest.TestCase):
             },
         )
 
+    def test_html_entities_decoded_in_journal_and_title(self):
+        # Crossref serves container titles such as
+        # "Experimental Hematology &amp; Oncology"; the entity must be
+        # decoded before the value reaches frontmatter, otherwise
+        # downstream journal matching (EasyScholar metrics) never resolves.
+        msg = dict(CROSSREF_MESSAGE)
+        msg["message"] = dict(CROSSREF_MESSAGE["message"])
+        msg["message"]["container-title"] = ["Experimental Hematology &amp; Oncology"]
+        msg["message"]["title"] = ["T cells &amp; cytokines"]
+        with mock.patch(
+            "paper_notes.adapters.crossref.requests.get",
+            return_value=FakeResponse(payload=msg),
+        ):
+            record = CrossrefAdapter().fetch(ident("doi", "10.1186/s40164-024-00495-6"))
+        self.assertEqual(record["journal"], "Experimental Hematology & Oncology")
+        self.assertEqual(record["title"], "T cells & cytokines")
+
     def test_abstract_jats_tags_stripped(self):
         msg = dict(CROSSREF_MESSAGE)
         msg["message"] = dict(CROSSREF_MESSAGE["message"])

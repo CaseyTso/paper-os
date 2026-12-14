@@ -86,7 +86,7 @@ def _map_message(message: dict[str, Any]) -> dict[str, Any]:
     if isinstance(title, list):
         title = title[0] if title else None
     if title:
-        record["title"] = title.strip()
+        record["title"] = html.unescape(title).strip()
 
     authors: list[dict[str, str]] = []
     for author in message.get("author") or []:
@@ -119,13 +119,17 @@ def _map_message(message: dict[str, Any]) -> dict[str, Any]:
     if isinstance(container, list):
         container = container[0] if container else None
     if container:
-        record["journal"] = container.strip()
+        # Crossref serves container titles with HTML entities
+        # (``Experimental Hematology &amp; Oncology``); decode before the
+        # name reaches frontmatter, otherwise journal matching downstream
+        # (EasyScholar metrics) never resolves.
+        record["journal"] = html.unescape(container).strip()
 
     short = message.get("short-container-title")
     if isinstance(short, list):
         short = short[0] if short else None
     if short:
-        record["journal_abbreviation"] = short.strip()
+        record["journal_abbreviation"] = html.unescape(short).strip()
 
     for key, out in (
         ("volume", "volume"),

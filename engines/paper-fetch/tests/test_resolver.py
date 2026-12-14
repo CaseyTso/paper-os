@@ -12,6 +12,8 @@ from paper_fetch.resolver import (
     ResolutionError,
     Resolver,
     _choose_candidate,
+    _flatten_crossref,
+    _plain_text,
     classify_input,
     extract_doi,
     normalize_doi,
@@ -265,3 +267,26 @@ class TestExtractDoi:
 
     def test_none_when_absent(self):
         assert extract_doi("no doi here") is None
+
+
+class TestFlattenCrossref:
+    def test_html_entities_decoded(self):
+        # Crossref returns container titles with HTML entities; storing
+        # "&amp;" breaks journal-name matching downstream.
+        item = {
+            "message": {
+                "title": ["T cells &amp; cytokines"],
+                "container-title": ["Experimental Hematology &amp; Oncology"],
+                "author": [{"family": "O&#39;Brien", "given": "Ann"}],
+                "DOI": "10.1186/s40164-024-00495-6",
+            }
+        }
+        flat = _flatten_crossref(item)
+        assert flat["journal"] == "Experimental Hematology & Oncology"
+        assert flat["title"] == "T cells & cytokines"
+        assert flat["authors"] == ["O'Brien Ann"]
+
+    def test_plain_text_handles_non_strings(self):
+        assert _plain_text(None) is None
+        assert _plain_text(["x"]) is None
+        assert _plain_text("  ") is None

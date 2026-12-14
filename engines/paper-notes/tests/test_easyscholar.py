@@ -150,15 +150,44 @@ class QueryTest(unittest.TestCase):
         self.assertEqual(result["metrics"]["jcr_partition"], "Q1")
         self.assertEqual(result["metrics"]["cas_partition"], "1区")
 
-    def test_empty_official_rank_raises(self):
+    def test_unmatched_journal_returns_empty_result(self):
+        # The migrated endpoint answers an unknown publicationName with
+        # ``officialRank: {"all": null, "select": null}``. That is "not in
+        # the dataset", not a broken payload: the adapter must return a
+        # normalized empty result so the UI can show "no journal metrics"
+        # instead of a hard failure on every refresh.
+        payload = {
+            "code": 200,
+            "msg": "SUCCESS",
+            "data": {
+                "customRank": {"rankInfo": [], "rank": []},
+                "officialRank": {"all": None, "select": None},
+            },
+        }
+        with mock.patch.object(easyscholar.requests, "get", return_value=_json_response(payload)):
+            result = easyscholar.EasyScholarAdapter(SECRET).query(journal="No Such Journal")
+        self.assertEqual(result["journal"], "No Such Journal")
+        self.assertEqual(
+            result["metrics"],
+            {
+                "if": None,
+                "if5": None,
+                "jci": None,
+                "jcr_partition": None,
+                "cas_partition": None,
+            },
+        )
+
+    def test_empty_official_rank_returns_empty_result(self):
         payload = {
             "code": 200,
             "msg": "SUCCESS",
             "data": {"customRank": {"rankInfo": [], "rank": []}, "officialRank": {"all": {}, "select": {}}},
         }
         with mock.patch.object(easyscholar.requests, "get", return_value=_json_response(payload)):
-            with self.assertRaises(easyscholar.EasyScholarError):
-                easyscholar.EasyScholarAdapter(SECRET).query(journal="No Such Journal")
+            result = easyscholar.EasyScholarAdapter(SECRET).query(journal="No Such Journal")
+        self.assertIsNone(result["metrics"]["if"])
+        self.assertIsNone(result["metrics"]["jcr_partition"])
 
     def test_non_numeric_metrics_become_none(self):
         payload = {
