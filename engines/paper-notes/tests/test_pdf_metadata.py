@@ -17,7 +17,7 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-import fitz
+import pymupdf as fitz  # must be the same module object paper_notes.pdf imports, so patch.object(fitz, "open") takes effect
 
 import paper_notes.pdf as pdf_module
 from paper_notes.identifiers import ParsedIdentifier

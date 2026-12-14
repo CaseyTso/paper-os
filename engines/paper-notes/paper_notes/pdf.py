@@ -54,7 +54,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-import fitz
+import pymupdf as fitz  # PyMuPDF canonical name; `import fitz` prints a deprecation warning to stdout and corrupts the --json envelope
 
 from paper_notes.identifiers import (
     ParsedIdentifier,

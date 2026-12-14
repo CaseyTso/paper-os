@@ -35,7 +35,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 MIN_DPI = 300
 

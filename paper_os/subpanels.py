@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 MIN_DPI = 300
 LABEL_FONT_PATTERNS = re.compile(r"black|bold|blk|semibold|graphik|helvetica", re.IGNORECASE)

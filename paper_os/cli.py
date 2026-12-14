@@ -62,7 +62,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     # 4. PyMuPDF (fitz)
     try:
-        import fitz  # noqa: F401
+        import pymupdf as fitz  # noqa: F401
         has_pymupdf = True
     except ImportError:
         has_pymupdf = False
@@ -112,7 +112,7 @@ def cmd_detect_subpanels(args: argparse.Namespace) -> int:
 
 def cmd_render_figure(args: argparse.Namespace) -> int:
     try:
-        import fitz
+        import pymupdf as fitz
         doc = fitz.open(args.pdf)
         if args.page < 1 or args.page > len(doc):
             raise ValueError(f"Page {args.page} out of bounds")

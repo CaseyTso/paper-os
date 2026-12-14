@@ -122,7 +122,7 @@ def _pdf_sha_and_pages(path: Path) -> tuple[str, int]:
     except PdfError:
         raise MineruError(f"primary PDF {path} is not a valid PDF") from None
     try:
-        import fitz
+        import pymupdf as fitz
 
         with fitz.open(path) as doc:
             pages = doc.page_count
