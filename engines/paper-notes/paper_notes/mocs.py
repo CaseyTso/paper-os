@@ -10,6 +10,7 @@ The create path is atomic and never overwrites an existing file
 (same pattern as ``cards._atomic_write_new``).
 """
 
+import json
 import os
 import tempfile
 from dataclasses import dataclass
@@ -82,6 +83,19 @@ def _validate_title(title: str) -> str:
     return cleaned
 
 
+def _yaml_scalar(value: str) -> str:
+    """Render ``value`` as a YAML-safe double-quoted scalar.
+
+    The title is interpolated into frontmatter, so a bare value breaks the
+    whole note as soon as it contains ``: `` (e.g. ``14: Tumormedizin``) —
+    YAML then reads a nested mapping and Obsidian's Properties panel refuses
+    to render. JSON string syntax is a subset of YAML double-quoted syntax,
+    so ``json.dumps`` yields a value that parses back to exactly the same
+    string, while ``ensure_ascii=False`` keeps CJK titles readable.
+    """
+    return json.dumps(value, ensure_ascii=False)
+
+
 _EMPTY_TABLE_TEMPLATE = (
     "---\n"
     "kind: topic-moc\n"
@@ -127,7 +141,7 @@ def create_moc(vault_root: Path, title: str) -> MocCreateResult:
         target = folder / f"{cleaned}.md"
         if target.exists():
             raise MocConflict(f"topic moc already exists: {target}")
-        content = _EMPTY_TABLE_TEMPLATE.format(title=cleaned)
+        content = _EMPTY_TABLE_TEMPLATE.format(title=_yaml_scalar(cleaned))
         _atomic_write_new(target, content)
     except BaseException:
         # release_lock never raises over an active primary (it only adds

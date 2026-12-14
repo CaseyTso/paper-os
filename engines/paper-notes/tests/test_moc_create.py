@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 from paper_notes.paths import moc_folder, LITERATURE_ROOT
 from paper_notes import mocs
 
@@ -27,7 +29,7 @@ class MocCreateCoreTests(unittest.TestCase):
     EMPTY_TABLE_BODY = (
         "---\n"
         "kind: topic-moc\n"
-        "title: 拟时序分析\n"
+        'title: "拟时序分析"\n'
         "---\n\n"
         "| Title | Figure解读 | 总结 | 卡片 | PDF |\n"
         "| ----- | -------- | --- | --- | --- |\n"
@@ -152,6 +154,40 @@ class MocCreateCliTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             env = json.loads(proc.stdout)
             self.assertEqual(env["status"], "error")
+
+
+class MocFrontmatterYamlSafetyTests(unittest.TestCase):
+    """Titles carrying YAML metacharacters must still produce a valid note.
+
+    Regression: the template interpolated the raw title, so a theme named
+    ``14: Tumormedizin`` wrote ``title: 14: Tumormedizin`` — invalid YAML
+    ("mapping values are not allowed here") — and Obsidian's Properties panel
+    refused to render the note. Titles are now emitted as double-quoted
+    scalars, so every one of them must parse back to exactly the input.
+    """
+
+    TITLES = (
+        "14: Tumormedizin",
+        "A: B: C",
+        'He said "quoted"',
+        "bracket [x] and #hash",
+        "拟时序分析",
+        "-leading dash",
+    )
+
+    @staticmethod
+    def _frontmatter(text: str) -> dict:
+        assert text.startswith("---\n"), text
+        return yaml.safe_load(text.split("---\n", 2)[1])
+
+    def test_special_character_titles_round_trip(self) -> None:
+        for title in self.TITLES:
+            with self.subTest(title=title):
+                with tempfile.TemporaryDirectory() as td:
+                    result = mocs.create_moc(Path(td), title=title)
+                    fm = self._frontmatter(result.path.read_text(encoding="utf-8"))
+                    self.assertEqual(fm["title"], title)
+                    self.assertEqual(fm["kind"], "topic-moc")
 
 
 if __name__ == "__main__":
